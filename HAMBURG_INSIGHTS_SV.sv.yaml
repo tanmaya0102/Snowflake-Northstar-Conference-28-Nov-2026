@@ -1,0 +1,92 @@
+name: HAMBURG_INSIGHTS_SV
+description: "Daily food truck sales and order counts in Hamburg, Germany, joined with daily Hamburg weather (temperature, precipitation, wind speed) to analyze how weather affects sales."
+tables:
+  - name: SALES_HAMBURG
+    description: "Daily aggregated Tasty Bytes food truck sales in Hamburg, one row per order date."
+    base_table:
+      database: TASTY_BYTES
+      schema: HARMONIZED
+      table: SALES_HAMBURG_DT
+    dimensions:
+      - name: ORDER_DATE
+        description: "Calendar date of the orders, stored as a timestamp at midnight."
+        expr: ORDER_DATE
+        data_type: TIMESTAMP_NTZ(9)
+        access_modifier: public_access
+    facts:
+      - name: DAILY_SALES
+        description: Total sales revenue in Hamburg for the order date.
+        expr: DAILY_SALES
+        data_type: "NUMBER(38,4)"
+        access_modifier: public_access
+      - name: NUM_ORDERS
+        description: Number of orders placed in Hamburg on the order date.
+        expr: NUM_ORDERS
+        data_type: "NUMBER(18,0)"
+        access_modifier: public_access
+    metrics:
+      - name: AVG_DAILY_SALES
+        description: Average sales revenue per day in Hamburg.
+        expr: AVG(DAILY_SALES)
+        access_modifier: public_access
+      - name: TOTAL_ORDERS
+        description: Total number of orders in Hamburg over the selected period.
+        expr: SUM(NUM_ORDERS)
+        access_modifier: public_access
+      - name: TOTAL_SALES
+        description: Sum of daily sales revenue in Hamburg over the selected period.
+        expr: SUM(DAILY_SALES)
+        access_modifier: public_access
+  - name: WEATHER_HAMBURG
+    description: "Daily weather observations for Hamburg, Germany, one row per date."
+    base_table:
+      database: TASTY_BYTES
+      schema: HARMONIZED
+      table: WEATHER_HAMBURG_DT
+    unique_keys:
+      - columns:
+          - DATE_VALID_STD
+    dimensions:
+      - name: DATE_VALID_STD
+        description: Calendar date the weather observation applies to.
+        expr: DATE_VALID_STD
+        data_type: DATE
+        access_modifier: public_access
+    facts:
+      - name: AVG_PRECIPITATION_MM
+        description: Average precipitation for the day in millimeters.
+        expr: AVG_PRECIPITATION_MM
+        data_type: "NUMBER(38,5)"
+        access_modifier: public_access
+      - name: AVG_TEMPERATURE_CELSIUS
+        description: Average air temperature for the day in degrees Celsius.
+        expr: AVG_TEMPERATURE_CELSIUS
+        data_type: "NUMBER(38,10)"
+        access_modifier: public_access
+      - name: MAX_WIND_SPEED_MPH
+        description: Maximum wind speed for the day in miles per hour.
+        expr: MAX_WIND_SPEED_MPH
+        data_type: "NUMBER(38,1)"
+        access_modifier: public_access
+    metrics:
+      - name: AVG_PRECIPITATION
+        description: Average daily precipitation in millimeters over the selected period.
+        expr: AVG(AVG_PRECIPITATION_MM)
+        access_modifier: public_access
+      - name: AVG_TEMPERATURE
+        description: Average daily temperature in Celsius over the selected period.
+        expr: AVG(AVG_TEMPERATURE_CELSIUS)
+        access_modifier: public_access
+      - name: MAX_WIND_SPEED
+        description: Highest daily maximum wind speed in mph over the selected period.
+        expr: MAX(MAX_WIND_SPEED_MPH)
+        access_modifier: public_access
+relationships:
+  - name: SALES_TO_WEATHER
+    left_table: SALES_HAMBURG
+    right_table: WEATHER_HAMBURG
+    relationship_columns:
+      - left_column: ORDER_DATE
+        right_column: DATE_VALID_STD
+    relationship_type: many_to_one
+    join_type: left_outer
